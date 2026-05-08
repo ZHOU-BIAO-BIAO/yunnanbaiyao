@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>云南白药 · 钻白闪耀 口腔护理</title>
+    <style>
+        :root {
+            --bg: #fdf6f0;
+            --tooth-yellow: #e9d8b5;
+            --tooth-white: #fefefe;
+            --gum-pink: #f4a5a5;
+            --gum-light: #fbc4c4;
+            --yao-blue: #2b5ea7;
+            --font-cute: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-cute);
+            background: #f5efe8;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        #app {
+            width: 100%;
+            height: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #fdf8f4 0%, #fefcf9 40%, #fdf6f0 70%, #fef9f5 100%);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s, transform 0.5s;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.96);
+            z-index: 1;
+        }
+        .screen.active {
+            pointer-events: all;
+            opacity: 1;
+            transform: scale(1);
+            z-index: 10;
+        }
+        .screen.exit-up {
+            opacity: 0;
+            transform: translateY(-80px) scale(0.92);
+        }
+
+        /* 开屏 */
+        #splash-screen {
+            background: linear-gradient(180deg, #eaf6ff 0%, #fdf8f4 35%, #fefcf9 100%);
+        }
+        .toothpaste-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+            transition: transform 0.3s;
+        }
+        /* 牙膏管上窄下宽 */
+        .toothpaste-tube {
+            position: relative;
+            width: 58px;
+            height: 180px;
+            background: linear-gradient(180deg, #ffffff 0%, #f4f7fc 30%, #ffffff 65%, #eaf0f6 100%);
+            border-radius: 14px 14px 24px 24px / 18px 18px 28px 28px;
+            box-shadow: 0 8px 28px rgba(43,94,167,0.18), inset 0 2px 4px rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+        /* 蓝白条纹装饰 */
+        .tube-blue-stripe {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 120px;
+            background: linear-gradient(180deg, #1f4f8f 0%, #3d7ec9 35%, #2b5ea7 65%, #1f4f8f 100%);
+            border-radius: 10px;
+            z-index: 1;
+            opacity: 0.9;
+        }
+        .tube-brand {
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8px;
+            font-weight: 700;
+            color: #fff;
+            background: #2b5ea7;
+            padding: 2px 8px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            z-index: 3;
+            white-space: nowrap;
+        }
+        /* 透明盖子 */
+        .toothpaste-cap {
+            position: absolute;
+            top: -36px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 42px;
+            height: 36px;
+            background: rgba(220, 230, 245, 0.45);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255,255,255,0.7);
+            border-radius: 12px 12px 6px 6px;
+            z-index: 5;
+            transform-origin: bottom center;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 12px rgba(43,94,167,0.2);
+        }
+        .toothpaste-cap.open {
+            transform: translateX(-50%) rotate(-140deg);
+        }
+        /* 银色金属瓶口 */
+        .metal-nozzle {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 14px;
+            background: linear-gradient(180deg, #e0e4ea 0%, #b0b8c4 40%, #d8dce2 100%);
+            border-radius: 4px 4px 2px 2px;
+            z-index: 4;
+            opacity: 0;
+            transition: opacity 0.2s;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .metal-nozzle.visible { opacity: 1; }
+        /* 膏体 */
+        .squeezed-paste {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 0;
+            background: linear-gradient(180deg, #ffffff 0%, #e8f2fb 50%, #cddff5 100%);
+            border-radius: 8px 8px 3px 3px;
+            z-index: 1;
+            transition: height 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 2px 8px rgba(200,220,240,0.6);
+        }
+        .squeezed-paste.squeezing { height: 65px; }
+
+        /* 引导提示 */
+        .guide-cap, .guide-body {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            z-index: 15;
+            pointer-events: none;
+            transition: opacity 0.4s;
+        }
+        .guide-cap { top: -90px; }
+        .guide-body { top: 65%; }
+        .guide-arrow {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: rgba(43,94,167,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: bounce 1.2s infinite;
+        }
+        .guide-arrow svg { width: 16px; height: 16px; color: #2b5ea7; }
+        .guide-text { font-size: 11px; color: #2b5ea7; font-weight: 500; }
+
+        @keyframes bounce {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+        .splash-loading-bar {
+            width: 60px; height: 3px;
+            background: #e0dcd6;
+            border-radius: 2px;
+            margin-top: 28px;
+        }
+        .splash-loading-fill {
+            height: 100%;
+            background: #2b5ea7;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .splash-title {
+            font-size: 18px; font-weight: 700;
+            color: #2b5ea7; letter-spacing: 1px;
+            margin-top: 16px;
+        }
+        .splash-subtitle {
+            font-size: 11px; color: #8a9bb5;
+            letter-spacing: 2px; margin-top: 4px;
+        }
+
+        /* 清洁关卡 */
+        #clean-screen {
+            background: linear-gradient(180deg, #fefdfb 0%, #fdf8f2 30%, #fef9f4 100%);
+            padding: 20px 12px;
+            justify-content: flex-start;
+            padding-top: 24px;
+        }
+        .clean-header {
+            width: 100%; display: flex;
+            align-items: center; justify-content: space-between;
+            margin-bottom: 10px; padding: 0 8px;
+        }
+        .progress-group {
+            display: flex; flex-direction: column; gap: 4px; min-width: 100px;
+        }
+        .progress-item {
+            display: flex; align-items: center; gap: 4px;
+            font-size: 10px; color: #6b6b6b;
+        }
+        .progress-bar-outer {
+            flex:1; height:7px; background:#e8e5e0; border-radius:10px; overflow:hidden;
+        }
+        .progress-bar-inner {
+            height:100%; border-radius:10px; transition: width 0.4s; width:0%;
+        }
+        .clean-bar { background:linear-gradient(90deg,#4dc9f6,#38bdf8); }
+        .repair-bar { background:linear-gradient(90deg,#a78bfa,#8b5cf6); }
+
+        /* 口腔 */
+        .mouth-container {
+            position:relative; width:90%; max-width:380px;
+            margin:10px auto;
+            background: radial-gradient(ellipse at center, #fbc4c4 0%, #f4a5a5 60%, #e88787 100%);
+            border-radius: 50% 50% 45% 45% / 55% 55% 45% 45%;
+            padding: 18px 10px 15px;
+            box-shadow: inset 0 8px 20px rgba(180,80,80,0.25), 0 6px 20px rgba(0,0,0,0.08);
+            border: 3px solid #f0a0a0;
+        }
+        .teeth-row {
+            display: flex; justify-content: center; gap: 3px;
+            padding: 0 4px;
+        }
+        .teeth-upper {
+            margin-bottom: 4px;
+            border-bottom: 5px solid #f4a5a5;
+            padding-bottom: 12px;
+        }
+        .teeth-lower {
+            margin-top: 4px;
+            border-top: 5px solid #f4a5a5;
+            padding-top: 12px;
+        }
+
+        /* 真实牙齿形状 */
+        .tooth {
+            width: 38px; height: 52px;
+            background: var(--tooth-yellow);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.5s;
+            box-shadow: inset 0 -4px 8px rgba(160,120,90,0.35), 0 3px 10px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+            clip-path: polygon(15% 0%, 85% 0%, 100% 30%, 95% 100%, 5% 100%, 0% 30%);
+        }
+        /* 不同牙齿微调 */
+        .tooth.incisor { /* 门牙 */
+            width: 40px; height: 54px;
+            clip-path: polygon(18% 0%, 82% 0%, 95% 25%, 100% 100%, 0% 100%, 5% 25%);
+        }
+        .tooth.canine { /* 尖牙 */
+            width: 36px; height: 56px;
+            clip-path: polygon(30% 0%, 70% 0%, 100% 20%, 85% 100%, 15% 100%, 0% 20%);
+        }
+        .tooth.premolar { /* 前磨牙 */
+            width: 42px; height: 48px;
+            clip-path: polygon(12% 0%, 88% 0%, 100% 40%, 92% 100%, 8% 100%, 0% 40%);
+        }
+        .tooth.molar { /* 磨牙 */
+            width: 44px; height: 46px;
+            clip-path: polygon(10% 0%, 90% 0%, 100% 45%, 88% 100%, 12% 100%, 0% 45%);
+            border-radius: 0 0 8px 8px;
+        }
+        .tooth::after { /* 牙根质感 */
+            content: ''; position: absolute;
+            bottom: 4px; left: 15%; width: 70%; height: 30%;
+            background: rgba(180,140,110,0.2);
+            border-radius: 50%;
+        }
+        .tooth.cleaned {
+            background: #fefefe;
+            box-shadow: inset 0 -2px 4px rgba(200,200,200,0.2), 0 4px 16px rgba(255,255,255,0.7);
+        }
+        .tooth.cleaned::after { opacity: 0; }
+        .tooth.glowing {
+            animation: toothGlow 0.8s infinite;
+        }
+        @keyframes toothGlow {
+            0%,100% { box-shadow: 0 0 30px rgba(255,255,255,0.9); }
+            50% { box-shadow: 0 0 50px rgba(255,255,255,1), 0 0 90px rgba(180,210,255,0.9); }
+        }
+        .foam-particle {
+            position: absolute; width: 8px; height: 8px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 50%; pointer-events: none; z-index: 20;
+            animation: foamRise 1s ease-out forwards;
+        }
+        @keyframes foamRise {
+            0% { opacity:1; transform: translate(0,0) scale(1); }
+            60% { opacity:0.7; transform: translate(var(--dx),-35px) scale(1.4); }
+            100% { opacity:0; transform: translate(var(--dx),-60px) scale(0.3); }
+        }
+        .brush-cursor {
+            position: fixed; pointer-events: none; z-index: 100;
+            font-size: 38px;
+            transform: translate(-18px, -28px) rotate(-15deg);
+            transition: left 0.06s, top 0.06s;
+            display: none;
+        }
+        .brush-cursor.visible { display: block; }
+
+        /* 清新关卡 */
+        #fresh-screen {
+            background: linear-gradient(180deg, #fefdfb 0%, #fdf7f2 30%, #fef8f5 100%);
+            padding: 20px 12px;
+        }
+        .fresh-header {
+            width: 100%; display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 8px; padding: 0 8px;
+        }
+        .fresh-bar { background:linear-gradient(90deg,#6ee7b7,#34d399); }
+        .fresh-zone {
+            flex:1; width:100%; position:relative;
+            display:flex; align-items:center; justify-content:center;
+            min-height:280px; background:rgba(255,255,255,0.3);
+            border-radius:30px; margin:8px 0;
+        }
+        .fresh-mouth-emoji { font-size:60px; animation: gentleBreath 3s infinite; }
+        @keyframes gentleBreath {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .fresh-hint { font-size:13px; color:#8a9bb5; margin-top:8px; }
+
+        /* 白色山茶花 - 多层花瓣 */
+        .camellia-flower {
+            position: absolute; pointer-events: none; z-index: 15;
+            width: 50px; height: 50px;
+            animation: bloomIn 1.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+            opacity: 0; transform: scale(0);
+        }
+        @keyframes bloomIn {
+            0% { opacity:0; transform: scale(0) rotate(-25deg); }
+            60% { opacity:1; transform: scale(1.2) rotate(3deg); }
+            100% { opacity:0.9; transform: scale(1) rotate(0deg); }
+        }
+        .camellia-petal {
+            position: absolute;
+            width: 12px; height: 20px;
+            background: #ffffff;
+            border-radius: 50% 50% 40% 40%;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            transform-origin: center bottom;
+            left: 50%; bottom: 50%;
+            margin-left: -6px;
+        }
+        .camellia-center-yellow {
+            position: absolute;
+            width: 14px; height: 14px;
+            background: #f6e05e;
+            border-radius: 50%;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            box-shadow: 0 0 8px rgba(246,224,94,0.6);
+        }
+        .fresh-swipe-trail {
+            position: absolute; pointer-events: none; z-index: 8;
+            width: 24px; height: 24px;
+            background: radial-gradient(circle, rgba(255,255,255,0.7) 0%, rgba(255,220,230,0.3) 70%);
+            border-radius: 50%;
+            animation: trailFade 0.8s forwards;
+        }
+        @keyframes trailFade {
+            0% { opacity:0.8; transform:scale(0.8); }
+            100% { opacity:0; transform:scale(2.5); }
+        }
+
+        /* 结束界面 */
+        #result-screen {
+            background: linear-gradient(180deg, #fefdfb 0%, #fdf8f3 100%);
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .result-poster {
+            width: 100%; max-width: 360px;
+            background: #fff; border-radius: 24px;
+            padding: 20px; text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .result-smile-row {
+            display: flex; gap: 4px; justify-content: center; margin: 12px 0;
+        }
+        .result-tooth {
+            width: 30px; height: 40px;
+            background: #fff; border-radius: 8px 8px 12px 12px;
+            box-shadow: 0 0 18px rgba(255,255,255,0.9);
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0%,100% { box-shadow: 0 0 18px rgba(255,255,255,0.9); }
+            50% { box-shadow: 0 0 30px #fff; }
+        }
+        .score-value {
+            font-size: 26px; font-weight: 800;
+            background: linear-gradient(135deg, #2b5ea7, #6db3f2);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .btn {
+            padding: 10px 16px; border-radius: 24px; border: none;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            transition: 0.3s; font-family: inherit;
+        }
+        .btn:active { transform: scale(0.94); }
+        .btn-primary { background: linear-gradient(135deg,#2b5ea7,#4d8fd4); color:#fff; }
+        .btn-accent { background: linear-gradient(135deg,#f7a8b8,#e8879b); color:#fff; }
+        .btn-secondary { background:#fff; color:#2b5ea7; border:2px solid #2b5ea7; }
+        .btn-outline { background:transparent; color:#6b6b6b; border:1.5px solid #dcd6cf; }
+        .coupon-popup {
+            position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+            background:#fff; border-radius:24px; padding:24px; z-index:200;
+            box-shadow:0 20px 60px rgba(0,0,0,0.2); text-align:center;
+            transition:0.4s; pointer-events:none; max-width:280px; width:85%;
+        }
+        .coupon-popup.show { transform:translate(-50%,-50%) scale(1); pointer-events:all; }
+        .coupon-overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.4); z-index:199; opacity:0; pointer-events:none; transition:0.3s;
+        }
+        .coupon-overlay.show { opacity:1; pointer-events:all; }
+        .coupon-code {
+            font-size:20px; font-weight:800; color:#2b5ea7; letter-spacing:3px;
+            background:#f0f5fb; padding:8px 14px; border-radius:10px;
+            border:2px dashed #2b5ea7; display:inline-block; margin:10px 0;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="particles-container" id="particles-container"></div>
+    <div class="brush-cursor" id="brush-cursor">🪥</div>
+
+    <!-- 开屏 -->
+    <div class="screen active" id="splash-screen">
+        <div class="toothpaste-wrap" id="toothpaste-wrap">
+            <div class="toothpaste-cap" id="cap"></div>
+            <div class="metal-nozzle" id="nozzle"></div>
+            <div class="squeezed-paste" id="paste"></div>
+            <div class="toothpaste-tube" id="tube">
+                <div class="tube-blue-stripe"></div>
+                <span class="tube-brand">云南白药</span>
+            </div>
+            <div class="guide-cap" id="guide-cap">
+                <div class="guide-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+                <span class="guide-text">向上拨开盖子</span>
+            </div>
+            <div class="guide-body" id="guide-body" style="opacity:0;">
+                <div class="guide-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+                <span class="guide-text">向下挤压瓶身</span>
+            </div>
+        </div>
+        <div class="splash-loading-bar" id="loading-bar"><div class="splash-loading-fill" id="loading-fill"></div></div>
+        <div class="splash-title">钻白闪耀 · 护口有方</div>
+        <div class="splash-subtitle">YUNNANBAIYAO</div>
+    </div>
+
+    <!-- 清洁 -->
+    <div class="screen" id="clean-screen">
+        <div class="clean-header">
+            <span class="clean-title">😁 清洁牙齿</span>
+            <div class="progress-group">
+                <div class="progress-item"><span>清洁</span><div class="progress-bar-outer"><div class="progress-bar-inner clean-bar" id="clean-bar"></div></div><span id="clean-percent">0%</span></div>
+                <div class="progress-item"><span>修护</span><div class="progress-bar-outer"><div class="progress-bar-inner repair-bar" id="repair-bar-clean"></div></div><span id="repair-percent-clean">0%</span></div>
+            </div>
+        </div>
+        <div class="mouth-container">
+            <div class="teeth-row teeth-upper" id="teeth-upper"></div>
+            <div class="teeth-row teeth-lower" id="teeth-lower"></div>
+        </div>
+    </div>
+
+    <!-- 清新 -->
+    <div class="screen" id="fresh-screen">
+        <div class="fresh-header">
+            <span class="fresh-title">🌸 雪沁山茶</span>
+            <div class="progress-group">
+                <div class="progress-item"><span>清新</span><div class="progress-bar-outer"><div class="progress-bar-inner fresh-bar" id="fresh-bar"></div></div><span id="fresh-percent">0%</span></div>
+                <div class="progress-item"><span>修护</span><div class="progress-bar-outer"><div class="progress-bar-inner repair-bar" id="repair-bar-fresh"></div></div><span id="repair-percent-fresh">50%</span></div>
+            </div>
+        </div>
+        <div class="fresh-zone" id="fresh-zone">
+            <div><span class="fresh-mouth-emoji">😮‍💨</span><div class="fresh-hint">👆 滑动手指释放山茶花香氛</div></div>
+        </div>
+    </div>
+
+    <!-- 结果 -->
+    <div class="screen" id="result-screen">
+        <div class="result-poster">
+            <h3 style="color:#2b5ea7;">😊 闪耀微笑 😊</h3>
+            <p style="font-size:11px;color:#8a9bb5;">云南白药 · 钻白闪耀</p>
+            <div class="result-smile-row" id="smile-row"></div>
+            <span style="font-size:50px;">😊</span>
+            <div style="display:flex;justify-content:space-around;margin:14px 0;">
+                <div><div class="score-value" id="score-white">95</div><div style="font-size:10px;color:#8a9bb5;">焕白值</div></div>
+                <div><div class="score-value" id="score-repair">88</div><div style="font-size:10px;color:#8a9bb5;">修护值</div></div>
+                <div><div class="score-value" id="score-fresh">92</div><div style="font-size:10px;color:#8a9bb5;">清新值</div></div>
+            </div>
+            <div style="margin:10px auto;width:90px;height:130px;background:linear-gradient(180deg,#f8fafc,#e8edf3);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:48px;">🪥</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;">
+                <button class="btn btn-primary" onclick="handleBuy()">立即购买</button>
+                <button class="btn btn-accent" onclick="handleCoupon()">领取优惠券</button>
+                <button class="btn btn-secondary" onclick="handleShare()">分享再抽1次</button>
+                <button class="btn btn-outline" onclick="handleDetail()">查看产品详情</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="coupon-overlay" id="coupon-overlay"></div>
+    <div class="coupon-popup" id="coupon-popup">
+        <h4>🎉 恭喜获得优惠券</h4>
+        <p style="font-size:12px;color:#6b6b6b;">云南白药钻白闪耀系列</p>
+        <div class="coupon-code" id="coupon-code">YNBYSX25</div>
+        <p style="font-size:11px;">满99减25 · 30天有效</p>
+        <span style="text-decoration:underline;cursor:pointer;" onclick="closeCoupon()">关闭</span>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const app = document.getElementById('app');
+        const splash = document.getElementById('splash-screen');
+        const clean = document.getElementById('clean-screen');
+        const fresh = document.getElementById('fresh-screen');
+        const result = document.getElementById('result-screen');
+        const particles = document.getElementById('particles-container');
+        const brush = document.getElementById('brush-cursor');
+
+        // 开屏元素
+        const cap = document.getElementById('cap');
+        const nozzle = document.getElementById('nozzle');
+        const paste = document.getElementById('paste');
+        const tube = document.getElementById('tube');
+        const wrap = document.getElementById('toothpaste-wrap');
+        const guideCap = document.getElementById('guide-cap');
+        const guideBody = document.getElementById('guide-body');
+        const loadingFill = document.getElementById('loading-fill');
+        const loadingBar = document.getElementById('loading-bar');
+
+        // 清洁元素
+        const upperTeeth = document.getElementById('teeth-upper');
+        const lowerTeeth = document.getElementById('teeth-lower');
+        const cleanBar = document.getElementById('clean-bar');
+        const cleanPercent = document.getElementById('clean-percent');
+        const repairBarClean = document.getElementById('repair-bar-clean');
+        const repairPercentClean = document.getElementById('repair-percent-clean');
+
+        // 清新元素
+        const freshZone = document.getElementById('fresh-zone');
+        const freshBar = document.getElementById('fresh-bar');
+        const freshPercent = document.getElementById('fresh-percent');
+        const repairBarFresh = document.getElementById('repair-bar-fresh');
+        const repairPercentFresh = document.getElementById('repair-percent-fresh');
+
+        const smileRow = document.getElementById('smile-row');
+        const couponOverlay = document.getElementById('coupon-overlay');
+        const couponPopup = document.getElementById('coupon-popup');
+
+        let currentScreen = 'splash';
+        let cleanedCount = 0;
+        const TOTAL_TEETH = 12;
+        let cleanProgress = 0, repairProgress = 0;
+        let freshIndex = 0, freshAccum = 0;
+        const FRESH_TARGET = 1800;
+        let splashReady = false, splashDone = false;
+        let capOpened = false;
+        let cleanDone = false, freshDone = false;
+        let brushVisible = false;
+        let activeParticles = [];
+
+        function switchScreen(from, to) {
+            const f = document.getElementById(from + '-screen');
+            const t = document.getElementById(to + '-screen');
+            f.classList.add('exit-up'); f.classList.remove('active');
+            setTimeout(() => {
+                f.classList.remove('exit-up');
+                t.classList.add('active');
+                currentScreen = to;
+                if (to === 'clean') initClean();
+                else if (to === 'fresh') initFresh();
+                else if (to === 'result') initResult();
+            }, 400);
+        }
+
+        // ========= 开屏 =========
+        function initSplash() {
+            loadingFill.style.width = '0%';
+            guideCap.style.opacity = '0'; guideBody.style.opacity = '0';
+            splashReady = false; splashDone = false; capOpened = false;
+            cap.classList.remove('open'); nozzle.classList.remove('visible');
+            paste.classList.remove('squeezing'); paste.style.height = '0';
+            loadingBar.style.opacity = '1';
+            let load = 0;
+            const iv = setInterval(() => {
+                load += 3.3;
+                if (load >= 100) {
+                    load = 100; clearInterval(iv);
+                    loadingFill.style.width = '100%';
+                    setTimeout(() => {
+                        loadingBar.style.opacity = '0';
+                        guideCap.style.opacity = '1';
+                        splashReady = true;
+                    }, 350);
+                }
+                loadingFill.style.width = load + '%';
+            }, 100);
+
+            // 盖子向上滑动检测
+            let startY = 0, draggingCap = false, capTriggered = false;
+            function onCapStart(e) {
+                if (!splashReady || splashDone || capTriggered || capOpened) return;
+                const y = e.touches ? e.touches[0].clientY : e.clientY;
+                startY = y; draggingCap = true;
+                e.preventDefault();
+            }
+            function onCapMove(e) {
+                if (!draggingCap || capTriggered || capOpened) return;
+                const y = e.touches ? e.touches[0].clientY : e.clientY;
+                if (startY - y > 18) { // 向上滑动足够距离
+                    capTriggered = true;
+                    draggingCap = false;
+                    openCap();
+                }
+            }
+            function onCapEnd() { draggingCap = false; }
+
+            cap.addEventListener('touchstart', onCapStart, {passive: false});
+            cap.addEventListener('touchmove', onCapMove, {passive: false});
+            cap.addEventListener('touchend', onCapEnd);
+            cap.addEventListener('mousedown', onCapStart);
+            cap.addEventListener('mousemove', onCapMove);
+            cap.addEventListener('mouseup', onCapEnd);
+            cap.addEventListener('mouseleave', onCapEnd);
+
+            function openCap() {
+                capOpened = true;
+                cap.classList.add('open');
+                nozzle.classList.add('visible');
+                guideCap.style.opacity = '0';
+                setTimeout(() => { guideBody.style.opacity = '1'; enableTubeSqueeze(); }, 600);
+            }
+
+            function enableTubeSqueeze() {
+                let tStartY = 0, tDragging = false, tTriggered = false;
+                function onTubeStart(e) {
+                    if (!capOpened || splashDone || tTriggered) return;
+                    const y = e.touches ? e.touches[0].clientY : e.clientY;
+                    tStartY = y; tDragging = true;
+                    e.preventDefault();
+                }
+                function onTubeMove(e) {
+                    if (!tDragging || tTriggered) return;
+                    const y = e.touches ? e.touches[0].clientY : e.clientY;
+                    if (y - tStartY > 20) {
+                        tTriggered = true; tDragging = false;
+                        squeezePaste();
+                    }
+                }
+                function onTubeEnd() { tDragging = false; }
+                tube.addEventListener('touchstart', onTubeStart, {passive: false});
+                tube.addEventListener('touchmove', onTubeMove, {passive: false});
+                tube.addEventListener('touchend', onTubeEnd);
+                tube.addEventListener('mousedown', onTubeStart);
+                tube.addEventListener('mousemove', onTubeMove);
+                tube.addEventListener('mouseup', onTubeEnd);
+                tube.addEventListener('mouseleave', onTubeEnd);
+            }
+
+            function squeezePaste() {
+                if (splashDone) return;
+                splashDone = true;
+                guideBody.style.opacity = '0';
+                paste.classList.add('squeezing');
+                paste.style.height = '65px';
+                setTimeout(() => {
+                    switchScreen('splash', 'clean');
+                }, 1300);
+            }
+        }
+
+        // ========= 清洁 =========
+        function initClean() {
+            cleanedCount = 0; cleanProgress = 0; repairProgress = 0;
+            cleanDone = false;
+            updateCleanUI();
+            brushVisible = true; brush.classList.add('visible');
+            upperTeeth.innerHTML = ''; lowerTeeth.innerHTML = '';
+            // 牙齿类型分布：中切牙、侧切牙、尖牙、前磨牙、磨牙、磨牙 (各6颗对称)
+            const types = ['incisor','incisor','canine','premolar','molar','molar'];
+            for (let i = 0; i < 6; i++) {
+                upperTeeth.appendChild(createTooth(types[i], i));
+            }
+            for (let i = 0; i < 6; i++) {
+                lowerTeeth.appendChild(createTooth(types[i], i));
+            }
+            document.addEventListener('touchmove', brushMove, {passive: true});
+            document.addEventListener('mousemove', brushMove);
+        }
+
+        function brushMove(e) {
+            if (currentScreen !== 'clean' || !brushVisible) return;
+            const x = e.touches ? e.touches[0].clientX : e.clientX;
+            const y = e.touches ? e.touches[0].clientY : e.clientY;
+            brush.style.left = x + 'px';
+            brush.style.top = y + 'px';
+        }
+
+        function createTooth(type, idx) {
+            const tooth = document.createElement('div');
+            tooth.className = `tooth ${type}`;
+            tooth.dataset.cleaned = 'false';
+            tooth.addEventListener('click', (e) => onClean(tooth, e));
+            tooth.addEventListener('touchend', (e) => { e.preventDefault(); onClean(tooth, e); });
+            return tooth;
+        }
+
+        function onClean(tooth, e) {
+            if (tooth.dataset.cleaned === 'true' || cleanDone || currentScreen !== 'clean') return;
+            tooth.dataset.cleaned = 'true';
+            tooth.classList.add('cleaned');
+            cleanedCount++;
+            cleanProgress = Math.round((cleanedCount / TOTAL_TEETH) * 100);
+            repairProgress = Math.round(cleanProgress * 0.5);
+            updateCleanUI();
+            const rect = tooth.getBoundingClientRect();
+            spawnFoam(rect.left + rect.width/2, rect.top + rect.height/2, 6);
+            if (navigator.vibrate) navigator.vibrate(10);
+            if (cleanedCount >= TOTAL_TEETH) {
+                cleanDone = true;
+                repairProgress = 50; updateCleanUI();
+                setTimeout(() => glowTeeth(), 300);
+            }
+        }
+
+        function glowTeeth() {
+            document.querySelectorAll('#clean-screen .tooth').forEach((t, i) => {
+                setTimeout(() => t.classList.add('glowing'), i * 60);
+            });
+            setTimeout(() => {
+                document.removeEventListener('touchmove', brushMove);
+                document.removeEventListener('mousemove', brushMove);
+                brushVisible = false; brush.classList.remove('visible');
+                switchScreen('clean', 'fresh');
+            }, 1800);
+        }
+
+        function updateCleanUI() {
+            cleanBar.style.width = cleanProgress + '%';
+            cleanPercent.textContent = cleanProgress + '%';
+            repairBarClean.style.width = repairProgress + '%';
+            repairPercentClean.textContent = repairProgress + '%';
+        }
+
+        function spawnFoam(cx, cy, count) {
+            const rect = app.getBoundingClientRect();
+            for (let i = 0; i < count; i++) {
+                if (activeParticles.length > 35) {
+                    const old = activeParticles.shift();
+                    if (old && old.parentNode) old.remove();
+                }
+                const p = document.createElement('div');
+                p.className = 'foam-particle';
+                const dx = (Math.random() - 0.5) * 35;
+                p.style.setProperty('--dx', dx + 'px');
+                p.style.left = (cx - rect.left) + 'px';
+                p.style.top = (cy - rect.top) + 'px';
+                p.style.width = p.style.height = (5 + Math.random() * 9) + 'px';
+                p.style.animationDuration = (0.7 + Math.random() * 0.8) + 's';
+                particles.appendChild(p);
+                activeParticles.push(p);
+                setTimeout(() => {
+                    if (p.parentNode) p.remove();
+                    const idx = activeParticles.indexOf(p);
+                    if (idx > -1) activeParticles.splice(idx, 1);
+                }, 1300);
+            }
+        }
+
+        // ========= 清新 =========
+        function initFresh() {
+            freshIndex = 0; freshAccum = 0; freshDone = false;
+            repairProgress = 50;
+            updateFreshUI();
+            freshZone.querySelectorAll('.camellia-flower,.fresh-swipe-trail').forEach(e => e.remove());
+            let swiping = false, lastX = 0, lastY = 0;
+            function onStart(e) {
+                if (freshDone) return;
+                swiping = true;
+                const x = e.touches ? e.touches[0].clientX : e.clientX;
+                const y = e.touches ? e.touches[0].clientY : e.clientY;
+                lastX = x; lastY = y;
+            }
+            function onMove(e) {
+                if (!swiping || freshDone) return;
+                const x = e.touches ? e.touches[0].clientX : e.clientX;
+                const y = e.touches ? e.touches[0].clientY : e.clientY;
+                const dist = Math.hypot(x - lastX, y - lastY);
+                if (dist > 3) {
+                    freshAccum += dist;
+                    const newIdx = Math.min(100, Math.round((freshAccum / FRESH_TARGET) * 100));
+                    if (newIdx !== freshIndex) {
+                        freshIndex = newIdx;
+                        repairProgress = 50 + Math.round(freshIndex * 0.5);
+                        updateFreshUI();
+                        if (freshIndex % 5 === 0) spawnCamellia(x, y);
+                        if (freshIndex % 8 === 0) spawnTrail(x, y);
+                    }
+                    lastX = x; lastY = y;
+                }
+                if (freshIndex >= 100 && !freshDone) {
+                    freshDone = true; freshIndex = 100; repairProgress = 100;
+                    updateFreshUI(); burstCamellias();
+                    setTimeout(() => switchScreen('fresh', 'result'), 2000);
+                }
+            }
+            function onEnd() { swiping = false; }
+            freshZone.addEventListener('touchstart', onStart, {passive: false});
+            freshZone.addEventListener('touchmove', onMove, {passive: false});
+            freshZone.addEventListener('touchend', onEnd);
+            freshZone.addEventListener('mousedown', onStart);
+            freshZone.addEventListener('mousemove', onMove);
+            freshZone.addEventListener('mouseup', onEnd);
+            freshZone.addEventListener('mouseleave', onEnd);
+        }
+
+        function updateFreshUI() {
+            freshBar.style.width = freshIndex + '%';
+            freshPercent.textContent = freshIndex + '%';
+            repairBarFresh.style.width = repairProgress + '%';
+            repairPercentFresh.textContent = repairProgress + '%';
+        }
+
+        // 创建真实山茶花 (多层花瓣)
+        function createRealCamellia() {
+            const flower = document.createElement('div');
+            flower.className = 'camellia-flower';
+            // 外层大花瓣 7片
+            for (let i = 0; i < 7; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'camellia-petal';
+                petal.style.width = '14px'; petal.style.height = '22px';
+                petal.style.transform = `rotate(${i * 51}deg) translateY(-12px)`;
+                flower.appendChild(petal);
+            }
+            // 中层花瓣 6片
+            for (let i = 0; i < 6; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'camellia-petal';
+                petal.style.width = '11px'; petal.style.height = '18px';
+                petal.style.transform = `rotate(${i * 60 + 30}deg) translateY(-9px)`;
+                flower.appendChild(petal);
+            }
+            // 内层花瓣 5片
+            for (let i = 0; i < 5; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'camellia-petal';
+                petal.style.width = '8px'; petal.style.height = '14px';
+                petal.style.transform = `rotate(${i * 72}deg) translateY(-6px)`;
+                flower.appendChild(petal);
+            }
+            const center = document.createElement('div');
+            center.className = 'camellia-center-yellow';
+            flower.appendChild(center);
+            return flower;
+        }
+
+        function spawnCamellia(x, y) {
+            const zoneRect = freshZone.getBoundingClientRect();
+            const fx = Math.min(zoneRect.width - 50, Math.max(20, (x - zoneRect.left) + (Math.random()-0.5)*70));
+            const fy = Math.min(zoneRect.height - 50, Math.max(20, (y - zoneRect.top) + (Math.random()-0.5)*50));
+            const flower = createRealCamellia();
+            flower.style.left = fx + 'px';
+            flower.style.top = fy + 'px';
+            freshZone.appendChild(flower);
+            setTimeout(() => { if (flower.parentNode) flower.remove(); }, 2300);
+        }
+
+        function spawnTrail(x, y) {
+            const zoneRect = freshZone.getBoundingClientRect();
+            const trail = document.createElement('div');
+            trail.className = 'fresh-swipe-trail';
+            trail.style.left = (x - zoneRect.left - 12) + 'px';
+            trail.style.top = (y - zoneRect.top - 12) + 'px';
+            freshZone.appendChild(trail);
+            setTimeout(() => { if (trail.parentNode) trail.remove(); }, 900);
+        }
+
+        function burstCamellias() {
+            const zoneRect = freshZone.getBoundingClientRect();
+            for (let i = 0; i < 22; i++) {
+                setTimeout(() => {
+                    const fx = Math.random() * (zoneRect.width - 50) + 25;
+                    const fy = Math.random() * (zoneRect.height - 50) + 25;
+                    const flower = createRealCamellia();
+                    flower.style.left = fx + 'px';
+                    flower.style.top = fy + 'px';
+                    flower.style.width = '55px'; flower.style.height = '55px';
+                    freshZone.appendChild(flower);
+                    setTimeout(() => { if (flower.parentNode) flower.remove(); }, 2600);
+                }, i * 70);
+            }
+        }
+
+        // ========= 结束 =========
+        function initResult() {
+            document.getElementById('score-white').textContent = 90 + Math.floor(Math.random()*10);
+            document.getElementById('score-repair').textContent = 82 + Math.floor(Math.random()*16);
+            document.getElementById('score-fresh').textContent = 88 + Math.floor(Math.random()*11);
+            smileRow.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
+                const tooth = document.createElement('div');
+                tooth.className = 'result-tooth';
+                smileRow.appendChild(tooth);
+            }
+        }
+
+        window.handleBuy = () => alert('即将跳转云南白药官方商城');
+        window.handleCoupon = () => {
+            couponOverlay.classList.add('show');
+            couponPopup.classList.add('show');
+            document.getElementById('coupon-code').textContent = 'YNB' + Math.random().toString(36).substring(2,7).toUpperCase();
+        };
+        window.closeCoupon = () => {
+            couponOverlay.classList.remove('show');
+            couponPopup.classList.remove('show');
+        };
+        window.handleShare = () => {
+            if (navigator.share) {
+                navigator.share({ title: '云南白药·钻白闪耀', text: '我的焕白值超高！' }).catch(()=>{});
+            } else alert('分享链接已复制！(演示)');
+            setTimeout(() => alert('🎁 分享成功，抽奖+1！'), 600);
+        };
+        window.handleDetail = () => alert('云南白药 · 钻白闪耀系列\n雪沁山茶香型 · 专研钻白配方');
+        couponOverlay.addEventListener('click', closeCoupon);
+
+        document.addEventListener('touchmove', (e) => {
+            if (currentScreen === 'splash' && !splashDone) e.preventDefault();
+            if (currentScreen === 'fresh' && !freshDone) e.preventDefault();
+        }, { passive: false });
+
+        initSplash();
+        console.log('🪥 云南白药H5已更新：真实口腔+多层山茶花');
+    })();
+</script>
+</body>
+</html>
